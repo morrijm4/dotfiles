@@ -73,7 +73,47 @@ local lazy_spec = {
             end,
         },
     },
-    { 'nvim-telescope/telescope.nvim',   tag = '0.1.8',     dependencies = { 'nvim-lua/plenary.nvim' } },
+    {
+        'nvim-telescope/telescope.nvim',
+        tag = '0.1.8',
+        dependencies = { 'nvim-lua/plenary.nvim' },
+        opts = {
+            defaults = {
+                -- Show the selected entry's path in the preview window title
+                -- instead of the static "Grep Preview" label.
+                dynamic_preview_title = true,
+                -- Stock args + --hidden so dotfiles are searched. .gitignore is
+                -- still honored (no --no-ignore); --glob !**/.git/* keeps rg out
+                -- of .git/, which --hidden would otherwise descend into.
+                vimgrep_arguments = {
+                    'rg',
+                    '--color=never',
+                    '--no-heading',
+                    '--with-filename',
+                    '--line-number',
+                    '--column',
+                    '--smart-case',
+                    '--hidden',
+                    '--glob',
+                    '!**/.git/*',
+                },
+            },
+            pickers = {
+                -- References lists can have long paths that truncate the
+                -- filename; "smart" collapses shared dir prefixes so the tail
+                -- survives. Swap for { 'tail' } to show filename only.
+                lsp_references = {
+                    path_display = { 'smart' },
+                },
+                -- Match live_grep: find hidden files, honor .gitignore, skip .git/.
+                find_files = {
+                    find_command = {
+                        'rg', '--files', '--color', 'never', '--hidden', '--glob', '!**/.git/*',
+                    },
+                },
+            },
+        },
+    },
     {
         'lewis6991/gitsigns.nvim',
         opts = {
@@ -120,7 +160,7 @@ local lazy_spec = {
             vim.keymap.set('n', '[c', '<Cmd>Gitsigns prev_hunk<CR>', { desc = '[mm] Previous git hunk' })
         end,
     },
-    { 'nvim-treesitter/nvim-treesitter', branch = 'master', lazy = false,                              build = ':TSUpdate' },
+    { 'nvim-treesitter/nvim-treesitter', branch = 'master', lazy = false, build = ':TSUpdate' },
     {
         'hrsh7th/nvim-cmp',
         dependencies = {
@@ -212,14 +252,17 @@ require('telescope-deps').check()
 
 local telescope = require('telescope.builtin')
 local remember = require('telescope-session').remember
+local glob_grep = require('telescope-glob-grep')
 
 -- Each picker remembers its last prompt text for the session (see telescope-session.lua).
+-- live_grep also gets a persistent include/exclude glob field (see telescope-glob-grep.lua).
 local telescope_save = {
     grep_string = remember('grep_string', telescope.grep_string),
-    live_grep = remember('live_grep', telescope.live_grep),
+    live_grep = remember('live_grep', glob_grep.live_grep, { escape = true }),
 }
+glob_grep.set_reopen(telescope_save.live_grep)
 
-vim.keymap.set('n', '<Leader>p', telescope.find_files, { desc = '[mm] File finder' })
+vim.keymap.set('n', '<Leader>p', glob_grep.find_files, { desc = '[mm] File finder' })
 vim.keymap.set('n', 'gs', telescope.git_status, { desc = '[mm] Git status' })
 vim.keymap.set('n', '<C-Space>', vim.lsp.buf.code_action, { desc = '[mm] Find code action' })
 vim.keymap.set('n', '<Leader>fb', telescope.buffers, { desc = '[mm] Search current buffer' })
@@ -285,7 +328,27 @@ end
 
 vim.keymap.set('n', 'gd', go_to_definitions, { desc = '[mm] Go to definition' })
 vim.keymap.set('n', 'gi', telescope.lsp_implementations, { desc = '[mm] Go to implementations' })
-vim.keymap.set('n', 'grr', telescope.lsp_references, { desc = '[mm] Go to references' })
+-- The qflist previewer titles the preview with the full relative path; shorten
+-- it to <parent>/<filename> so long paths don't dominate the title.
+local function short_title_previewer()
+    local conf = require('telescope.config').values
+    local from_entry = require('telescope.from_entry')
+    local previewer = conf.qflist_previewer({})
+    previewer._dyn_title_fn = function(_, entry)
+        local path = from_entry.path(entry, false, false)
+        local name = vim.fn.fnamemodify(path, ':t')
+        local parent = vim.fn.fnamemodify(path, ':h:t')
+        if parent == '' or parent == '.' then
+            return name
+        end
+        return parent .. '/' .. name
+    end
+    return previewer
+end
+
+vim.keymap.set('n', 'grr', function()
+    telescope.lsp_references({ previewer = short_title_previewer() })
+end, { desc = '[mm] Go to references' })
 vim.keymap.set('n', 'gl', vim.diagnostic.open_float, { desc = '[mm] Show diagnositc' })
 vim.keymap.set('n', 'gh', vim.lsp.buf.hover, { desc = '[mm] Hover' })
 vim.keymap.set('n', 'ff', function()
@@ -340,7 +403,9 @@ vim.lsp.enable({
     'pyright',
     'ruff',
     'solidity_ls_nomicfoundation',
-    'ruby_lsp',
     'zls',
     'bashls',
+    'ruby_lsp',
+    'sorbet',
+    'tofu_ls',
 })

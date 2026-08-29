@@ -8,7 +8,8 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time Oh My Zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="robbyrussell"
+ZSH_THEME="nicoulaj"
+# wedisagree, imajes
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -131,13 +132,6 @@ alias zshrc='$EDITOR ~/.zshrc && source ~/.zshrc'
 alias nvimconfig='CWD=$(pwd) && cd ~/.config/nvim && $EDITOR ~/.config/nvim/init.lua && cd $CWD'
 alias p='pnpm'
 
-alias ptree='cd /Users/matthew/Documents/pt/pinetree' 
-alias pcone='cd /Users/matthew/Documents/pt/.claude/worktrees/pinecone' 
-alias pwood='cd /Users/matthew/Documents/pt/.claude/worktrees/pinewood' 
-alias psol='cd /Users/matthew/Documents/pt/.claude/worktrees/pinesol' 
-alias ptar='cd /Users/matthew/Documents/pt/.claude/worktrees/pinetar' 
-alias mono='cd apps/monorails'
-
 export PATH="$HOME/.local/bin:$PATH"
 
 # Machine-local overrides — lives in $HOME, outside the dotfiles repo, so it is
@@ -145,4 +139,10 @@ export PATH="$HOME/.local/bin:$PATH"
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 alias zshrclocal='$EDITOR ~/.zshrc.local && source ~/.zshrc'
 
-source /Users/matthew/Documents/gwm/gwm.sh
+source /Users/matthew/projects/gwm/gwm.sh
+
+# Keep Claude Code in native scrollback (disable fullscreen/alt-screen renderer)
+export CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1
+
+setopt extended_glob
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"

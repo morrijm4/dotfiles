@@ -4,3 +4,5 @@
 [alias]
 	co = checkout
 	cm = commit -m
+[credential "https://git.heroku.com"]
+	helper = !heroku git:credentials
